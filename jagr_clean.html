@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JAG-R Online Learning Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3c72;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .value-display {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            transition: transform 0.2s;
+        }
+
+        button:hover { transform: translateY(-2px); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-start { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .btn-pause { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .btn-reset { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .btn-step { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+
+        .canvases {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .canvas-container {
+            background: #fafafa;
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            border-radius: 5px;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-marker {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 2px solid #333;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #1e3c72;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        .info-box h3 {
+            color: #1e3c72;
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>JAG-R Online Learning Demonstration</h1>
+        <p class="subtitle">Complex-Valued Neural Network Training with Geometric Preprocessing</p>
+
+        <div class="controls">
+            <div class="control-row">
+                <div class="control-group">
+                    <label for="noiseType">Noise Distribution:</label>
+                    <select id="noiseType">
+                        <option value="gaussian">Gaussian (Independent)</option>
+                        <option value="uniform">Uniform</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Noise Variance: <span id="noiseValue" class="value-display">0.5</span></label>
+                    <input type="range" id="noiseVariance" min="0.1" max="2.0" step="0.1" value="0.5">
+                </div>
+
+                <div class="control-group">
+                    <label>Bias Variance: <span id="biasValue" class="value-display">0.5</span></label>
+                    <input type="range" id="biasVariance" min="0.0" max="2.0" step="0.1" value="0.5">
+                </div>
+
+                <div class="control-group">
+                    <label>Animation Speed: <span id="speedValue" class="value-display">100ms</span></label>
+                    <input type="range" id="animSpeed" min="10" max="500" step="10" value="100">
+                </div>
+            </div>
+
+            <div class="control-row">
+                <div class="control-group">
+                    <label for="applyRotation">
+                        <input type="checkbox" id="applyRotation" checked style="width: auto; margin-right: 8px;">
+                        Apply Phase 2 Rotation to JAG-R Only
+                    </label>
+                    <small style="color: #666; display: block; margin-top: 5px;">
+                        When checked: JAG-R uses recentering + rotation. Centroid/None use recentering only.
+                    </small>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button id="startBtn" class="btn-start">Start</button>
+                <button id="pauseBtn" class="btn-pause" disabled>Pause</button>
+                <button id="stepBtn" class="btn-step">Step</button>
+                <button id="resetBtn" class="btn-reset">Reset</button>
+            </div>
+        </div>
+
+        <div class="canvases">
+            <div class="canvas-container">
+                <canvas id="dataCanvas" width="600" height="600"></canvas>
+            </div>
+            <div class="canvas-container">
+                <canvas id="accuracyCanvas" width="600" height="600"></canvas>
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-marker" style="background: #ff6b6b;"></div>
+                <span>Class 0 (Same)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker" style="background: #4ecdc4;"></div>
+                <span>Class 1 (Different)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker" style="background: rgba(255,107,107,0.6); border: 3px solid #c92a2a;"></div>
+                <span>Cluster Means (Squares)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker" style="background: #ffe66d; border: 3px solid #f59e0b;"></div>
+                <span>JAG-R Center</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker" style="background: #f093fb; border: 3px solid #c026d3;"></div>
+                <span>Centroid</span>
+            </div>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-label">JAG-R Accuracy</div>
+                <div class="stat-value" id="jagrAcc">0%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Centroid Accuracy</div>
+                <div class="stat-value" id="centroidAcc">0%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">No Preprocessing</div>
+                <div class="stat-value" id="noneAcc">0%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Samples</div>
+                <div class="stat-value" id="sampleCount">0</div>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h3>JAG-R: Online Geometric Recentering for XOR Classification</h3>
+            <p><strong>Problem:</strong> XOR Classification with y = 1 if sign(u₁) ≠ sign(u₂), else y = 0</p>
+            <p><strong>Base points:</strong> (-1,-1)→0, (-1,1)→1, (1,-1)→1, (1,1)→0</p>
+            <p><strong>Noise Model:</strong> Sample = Base + Fixed Bias (per quadrant) + Random Noise (Gaussian or Uniform)</p>
+            <h4 style="margin-top: 15px;">JAG-R Algorithm (Two Phases):</h4>
+            <p><strong>Phase 1 - Recentering:</strong> Find center c* that maximizes minimum angular separation θ(c) between cluster means</p>
+            <p style="margin-left: 20px;">c* = argmax<sub>c</sub> θ(c), where θ(c) = minimum angle between vectors (u<sub>i</sub> - c)</p>
+            <p><strong>Phase 2 - Rotation:</strong> Find rotation angle θ* that minimizes penalty function P(θ)</p>
+            <p style="margin-left: 20px;">θ* = argmin<sub>θ</sub> P(θ), where P(θ) penalizes points near decision boundaries and quadrant overlap</p>
+            <p><strong>Classification:</strong> After centering and rotating, classify using sign(u₁) ≠ sign(u₂)</p>
+            <h4 style="margin-top: 15px;">Methods Compared:</h4>
+            <p><strong>JAG-R:</strong> Maximizes angular separation (Phase 1) + optimal rotation (Phase 2)</p>
+            <p><strong>Centroid:</strong> Simple average of cluster means + optional rotation</p>
+            <p><strong>Baseline (None):</strong> Origin (0,0) as center + optional rotation</p>
+        </div>
+    </div>
+
+    <script src="jagr_clean.js"></script>
+</body>
+</html>
